@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi cuadrante</title>
+<meta name="claude:search" content="Aplicación de cuadrante de turnos de trabajo. Defines turnos de mañana, tarde, noche, descanso y vacaciones con colores, una rotación repetible, y la extiende a todo el año. Permite cambios puntuales y exporta un archivo .ics para importarlo al Calendario del iPhone. Parecido a una agenda de turnos o rota.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cuadrante">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f80ed">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14171c;--mu:#667085;--bd:#e3e6ea;--ac:#2563eb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1013;--card:#1a1d22;--tx:#eef0f3;--mu:#9aa3af;--bd:#2b3038;--ac:#6ea0ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1013;--card:#1a1d22;--tx:#eef0f3;--mu:#9aa3af;--bd:#2b3038;--ac:#6ea0ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+h1{font-size:22px;margin:6px 0 12px}
+h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+button,select,input{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+button{cursor:pointer}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.shift{display:grid;grid-template-columns:34px 1fr 92px 92px 30px;gap:6px;align-items:center;margin-bottom:8px}
+.shift input[type=color]{padding:0;height:36px;width:34px;border-radius:8px}
+.shift input[type=time]{padding:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;color:#fff;font-weight:600;font-size:14px;border:0}
+.seq{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.seq .chip{cursor:pointer}
+.mu{color:var(--mu);font-size:13px}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.m h3{margin:0 0 4px;font-size:14px}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.g b{font-size:10px;color:var(--mu);text-align:center;font-weight:500}
+.d{aspect-ratio:1;border-radius:6px;font-size:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;cursor:pointer;position:relative}
+.d.x::after{content:"";position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0006}
+.leg{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.leg span{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.leg i{width:12px;height:12px;border-radius:4px;display:inline-block}
+#sheet{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--bd);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px #0004;display:none;z-index:20}
+#sheet.on{display:block}
+#msg{min-height:20px;font-size:14px;margin-top:8px}
+ol{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>🗓️ Mi cuadrante</h1>
+
+<section>
+<h2>1 · Turnos</h2>
+<div id="shifts"></div>
+<div class="mu">Cada turno lleva un emoji de color: aparecerá en el título del evento y así lo verás de colores en el Calendario del iPhone. Si no pones horas, será un evento de día completo.</div>
+</section>
+
+<section>
+<h2>2 · Rotación</h2>
+<div class="mu">Toca un turno para añadirlo al ciclo. Toca un elemento del ciclo para quitarlo.</div>
+<div class="row" id="palette"></div>
+<div class="seq" id="seq"></div>
+<div class="row"><label>El ciclo empieza el <input type="date" id="start"></label>
+<button id="clear">Vaciar ciclo</button></div>
+<div class="mu" id="cyc"></div>
+</section>
+
+<section>
+<h2>3 · Año</h2>
+<div class="row"><button id="py">‹</button><b id="yl"></b><button id="ny">›</button></div>
+<div class="leg" id="leg"></div>
+<div class="mu" style="margin-bottom:8px">Toca un día para cambiarlo (un punto blanco marca los cambios manuales).</div>
+<div class="months" id="months"></div>
+</section>
+
+<section>
+<h2>Vacaciones o cambio en varios días</h2>
+<div class="row">
+<input type="date" id="r1"> <input type="date" id="r2"> <select id="rs"></select>
+<button id="ra">Aplicar</button>
+</div>
+</section>
+
+<section>
+<h2>4 · Exportar al iPhone</h2>
+<div class="row"><label>Qué exportar <select id="ef"></select></label></div>
+<div class="row"><button class="pri" id="exp">Descargar .ics del año</button></div>
+<div id="msg" class="mu"></div>
+<ol class="mu">
+<li>Abre esta página en Safari del iPhone y pulsa el botón.</li>
+<li>Abre el archivo descargado y elige <b>Añadir todo</b>.</li>
+<li>Elige o crea un calendario aparte llamado “Turnos” (así puedes borrarlo entero si cambias algo).</li>
+<li>Si cambias la rotación: borra los eventos del calendario “Turnos” e importa de nuevo.</li>
+</ol>
+<div class="mu">Para que cada turno tenga su propio color del calendario, exporta un tipo cada vez e impórtalo en un calendario distinto.</div>
+</section>
+</main>
+
+<div id="sheet"></div>
+
+<script>
+const KEY="cuadrante-v1";
+const DEF={shifts:[
+{id:"m",name:"Mañana",color:"#2f80ed",emoji:"🔵",s:"06:00",e:"14:00"},
+{id:"t",name:"Tarde",color:"#f2994a",emoji:"🟠",s:"14:00",e:"22:00"},
+{id:"n",name:"Noche",color:"#7c4dff",emoji:"🟣",s:"22:00",e:"06:00"},
+{id:"d",name:"Descanso",color:"#27ae60",emoji:"🟢",s:"",e:""},
+{id:"v",name:"Vacaciones",color:"#e91e8c",emoji:"🌴",s:"",e:""}],
+rot:["m","m","t","t","n","n","d","d"],start:"",exc:{},year:new Date().getFullYear()};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
+if(!S||!S.shifts)S=JSON.parse(JSON.stringify(DEF));
+if(!S.start)S.start=S.year+"-01-01";
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const p2=n=>String(n).padStart(2,"0");
+const iso=(y,m,d)=>y+"-"+p2(m+1)+"-"+p2(d);
+const byId=id=>S.shifts.find(x=>x.id===id);
+const days=(a,b)=>Math.round((Date.UTC(...a)-Date.UTC(...b))/864e5);
+function shiftFor(y,m,d){
+  const k=iso(y,m,d);
+  if(S.exc[k]!==undefined)return S.exc[k]?byId(S.exc[k]):null;
+  if(!S.rot.length)return null;
+  const [sy,sm,sd]=S.start.split("-").map(Number);
+  const n=days([y,m,d],[sy,sm-1,sd]);
+  return byId(S.rot[((n%S.rot.length)+S.rot.length)%S.rot.length]);
+}
+function chip(s,extra=""){return `<button class="chip" style="background:${s.color}" ${extra}>${s.emoji} ${s.name}</button>`}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function renderShifts(){
+  $("shifts").innerHTML=S.shifts.map(s=>`<div class="shift" data-id="${s.id}">
+  <input type="color" value="${s.color}" data-f="color">
+  <div style="display:flex;gap:4px"><input value="${esc(s.emoji)}" data-f="emoji" style="width:46px;text-align:center"><input value="${esc(s.name)}" data-f="name" style="min-width:0;flex:1"></div>
+  <input type="time" value="${s.s}" data-f="s"><input type="time" value="${s.e}" data-f="e">
+  <button data-del="${s.id}" title="Eliminar">✕</button></div>`).join("")+`<button id="addS">+ Añadir turno</button>`;
+  $("shifts").querySelectorAll("input").forEach(i=>i.onchange=()=>{
+    const s=byId(i.closest(".shift").dataset.id);s[i.dataset.f]=i.value;save();renderAll(true)});
+  $("shifts").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.del;S.shifts=S.shifts.filter(x=>x.id!==id);S.rot=S.rot.filter(x=>x!==id);
+    for(const k in S.exc)if(S.exc[k]===id)delete S.exc[k];save();renderAll()});
+  $("addS").onclick=()=>{S.shifts.push({id:"s"+Date.now(),name:"Nuevo",color:"#00a3a3",emoji:"🔷",s:"08:00",e:"16:00"});save();renderAll()};
+}
+function renderRot(){
+  $("palette").innerHTML=S.shifts.map(s=>chip(s,`data-add="${s.id}"`)).join("");
+  $("palette").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{S.rot.push(b.dataset.add);save();renderAll(true)});
+  $("seq").innerHTML=S.rot.map((id,i)=>{const s=byId(id);return chip(s,`data-i="${i}"`)}).join("")||'<span class="mu">Ciclo vacío</span>';
+  $("seq").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{S.rot.splice(+b.dataset.i,1);save();renderAll(true)});
+  $("cyc").textContent="Ciclo de "+S.rot.length+" días, se repite sin parar.";
+  $("start").value=S.start;
+}
+function renderYear(){
+  $("yl").textContent=S.year;
+  $("leg").innerHTML=S.shifts.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("");
+  const mn=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  let h="";
+  for(let m=0;m<12;m++){
+    const first=(new Date(S.year,m,1).getDay()+6)%7,dim=new Date(S.year,m+1,0).getDate();
+    h+=`<div class="m"><h3>${mn[m]}</h3><div class="g">`+"LMXJVSD".split("").map(c=>`<b>${c}</b>`).join("");
+    for(let i=0;i<first;i++)h+="<span></span>";
+    for(let d=1;d<=dim;d++){
+      const s=shiftFor(S.year,m,d),x=S.exc[iso(S.year,m,d)]!==undefined;
+      h+=`<div class="d${x?" x":""}" data-d="${iso(S.year,m,d)}" style="background:${s?s.color:"var(--bd)"}${s?"":";color:var(--mu)"}">${d}</div>`;
+    }
+    h+="</div></div>";
+  }
+  $("months").innerHTML=h;
+  $("months").querySelectorAll(".d").forEach(e=>e.onclick=()=>openSheet(e.dataset.d));
+}
+function openSheet(k){
+  const sh=$("sheet");
+  sh.innerHTML=`<div class="row"><b>${k.split("-").reverse().join("/")}</b><span class="mu">¿Qué turno tienes este día?</span></div>
+  <div class="row">${S.shifts.map(s=>chip(s,`data-set="${s.id}"`)).join("")}</div>
+  <div class="row"><button data-set="">Sin turno</button><button data-set="auto">Volver a la rotación</button><button data-set="x">Cerrar</button></div>`;
+  sh.classList.add("on");
+  sh.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.set;
+    if(v==="auto")delete S.exc[k];else if(v!=="x")S.exc[k]=v;
+    sh.classList.remove("on");save();renderYear()});
+}
+function renderMisc(){
+  const o=S.shifts.map(s=>`<option value="${s.id}">${esc(s.emoji+" "+s.name)}</option>`).join("");
+  const keep=$("rs").value;$("rs").innerHTML=o;if(keep)$("rs").value=keep;
+  const ke=$("ef").value;$("ef").innerHTML=`<option value="all">Todos los turnos</option>`+o;if(ke)$("ef").value=ke;
+}
+function renderAll(soft){
+  if(!soft)renderShifts();
+  renderRot();renderYear();renderMisc();
+}
+$("start").onchange=e=>{if(e.target.value){S.start=e.target.value;save();renderYear()}};
+$("clear").onclick=()=>{S.rot=[];save();renderAll(true)};
+$("py").onclick=()=>{S.year--;save();renderYear()};
+$("ny").onclick=()=>{S.year++;save();renderYear()};
+$("ra").onclick=()=>{
+  const a=$("r1").value,b=$("r2").value;if(!a||!b||b<a){$("msg").textContent="Revisa las fechas del rango.";return}
+  let d=new Date(a+"T00:00:00");const end=new Date(b+"T00:00:00");
+  for(;d<=end;d.setDate(d.getDate()+1))S.exc[iso(d.getFullYear(),d.getMonth(),d.getDate())]=$("rs").value;
+  save();renderYear();$("msg").textContent="Rango aplicado.";
+};
+
+function ics(filter){
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mi cuadrante//ES","CALSCALE:GREGORIAN","X-WR-CALNAME:Turnos"];
+  const now=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const dt=(y,m,d,t)=>y+p2(m+1)+p2(d)+(t?"T"+t.replace(":","")+"00":"");
+  const dim=n=>new Date(S.year,n+1,0).getDate();
+  let count=0;
+  for(let m=0;m<12;m++)for(let d=1;d<=dim(m);d++){
+    const s=shiftFor(S.year,m,d);if(!s||(filter!=="all"&&s.id!==filter))continue;
+    const nx=new Date(S.year,m,d+1);
+    L.push("BEGIN:VEVENT","UID:turno-"+dt(S.year,m,d)+"-"+s.id+"@cuadrante","DTSTAMP:"+now,"SUMMARY:"+(s.emoji+" "+s.name).trim());
+    if(s.s&&s.e){
+      const over=s.e<=s.s,en=over?nx:new Date(S.year,m,d);
+      L.push("DTSTART:"+dt(S.year,m,d,s.s),"DTEND:"+dt(en.getFullYear(),en.getMonth(),en.getDate(),s.e));
+    }else{
+      L.push("DTSTART;VALUE=DATE:"+dt(S.year,m,d),"DTEND;VALUE=DATE:"+dt(nx.getFullYear(),nx.getMonth(),nx.getDate()));
+    }
+    L.push("END:VEVENT");count++;
+  }
+  L.push("END:VCALENDAR");
+  return {text:L.join("\r\n")+"\r\n",count};
+}
+$("exp").onclick=async()=>{
+  const f=$("ef").value,r=ics(f);
+  if(!r.count){$("msg").textContent="No hay turnos que exportar.";return}
+  const name="turnos-"+S.year+(f==="all"?"":"-"+f)+".ics";
+  const blob=new Blob([r.text],{type:"text/calendar"});
+  try{
+    const file=new File([blob],name,{type:"text/calendar"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file]});
+      $("msg").textContent="Elige Calendario en el menú. "+r.count+" eventos.";return;
+    }
+  }catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  $("msg").textContent="Archivo generado: "+r.count+" eventos. Ábrelo desde Descargas.";
+};
+renderAll();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
