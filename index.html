@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Mi cuadrante 1.02</title>
+<title>Mi cuadrante 1.03</title>
 <meta name="claude:search" content="Aplicación de cuadrante de turnos de trabajo. Defines turnos de mañana, tarde, noche, descanso y vacaciones con colores, una rotación repetible, y la extiende a todo el año. Permite cambios puntuales y exporta un archivo .ics para importarlo al Calendario del iPhone. Parecido a una agenda de turnos o rota.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,9 +27,6 @@ button,select,input{font:inherit;color:var(--tx);background:var(--bg);border:1px
 button{cursor:pointer}
 button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.shift{display:grid;grid-template-columns:34px 1fr 92px 92px 30px;gap:6px;align-items:center;margin-bottom:8px}
-.shift input[type=color]{padding:0;height:36px;width:34px;border-radius:8px}
-.shift input[type=time]{padding:6px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;color:#fff;font-weight:600;font-size:14px;border:0}
 .seq{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .seq .chip{cursor:pointer}
@@ -55,6 +52,24 @@ main{padding-bottom:100px}
 #tabs button.on{color:var(--ac);font-weight:700}
 .d.t{outline:2px solid var(--tx);outline-offset:1px}
 #sheet{z-index:30}
+body{overflow-x:hidden}
+input,select,button{max-width:100%;min-width:0}
+.shift{border:1px solid var(--bd);border-radius:12px;padding:8px;margin-bottom:10px}
+.sh1{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.sh1 input[type=color]{width:40px;height:38px;padding:0;flex:none;border-radius:8px}
+.sh1 .em{width:48px;flex:none;text-align:center;padding:8px 2px}
+.sh1 .nm{flex:1;min-width:0}
+.sh1 button{flex:none}
+.sh2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.sh2 label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mu);min-width:0}
+.sh2 input{width:100%;min-width:0;padding:6px 4px;font-size:15px;text-align:center}
+.row input[type=date],.row select{flex:1 1 130px}
+.br{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.br:last-child{border-bottom:0}
+.bp{min-width:0}.bp small{display:block;color:var(--mu);font-size:12px}
+.bh{font-size:20px;font-weight:700;white-space:nowrap}
+.br.cur{background:color-mix(in srgb,var(--ac) 12%,transparent);border-radius:10px;padding:9px 8px}
+#tabs button{font-size:11px;white-space:nowrap}
 textarea{width:100%;font:13px/1.3 ui-monospace,Menlo,monospace;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px}
 #cfgFile{max-width:100%}
 </style>
@@ -75,7 +90,7 @@ textarea{width:100%;font:13px/1.3 ui-monospace,Menlo,monospace;color:var(--tx);b
 <section>
 <h2>1 · Turnos</h2>
 <div id="shifts"></div>
-<div class="mu">Cada turno lleva un emoji de color: aparecerá en el título del evento y así lo verás de colores en el Calendario del iPhone. Si no pones horas, será un evento de día completo.</div>
+<div class="mu">Cada turno lleva un emoji de color: aparecerá en el título del evento y así lo verás de colores en el Calendario del iPhone. Si no pones horas, será un evento de día completo. «H. nocturnas» son las horas nocturnas que cuenta cada día de ese turno (se usan en Facturación).</div>
 </section>
 <section>
 <h2>2 · Rotación</h2>
@@ -106,10 +121,10 @@ textarea{width:100%;font:13px/1.3 ui-monospace,Menlo,monospace;color:var(--tx);b
 </ol>
 <div class="mu">Para que cada turno tenga su propio color del calendario, exporta un tipo cada vez e impórtalo en un calendario distinto.</div>
 </section>
-<p class="mu" style="text-align:center">Mi cuadrante · versión 1.02</p>
+<p class="mu" style="text-align:center">Mi cuadrante · versión 1.03</p>
 </div>
 <div id="tab-copia" class="tab">
-<h1>💾 Copia</h1>
+<h1>💾 Exportación</h1>
 <section>
 <h2>Exportar configuración</h2>
 <p class="mu" style="margin-top:0">Guarda turnos, colores, rotación, fecha de inicio y cambios manuales (vacaciones incluidas) en un archivo.</p>
@@ -124,26 +139,46 @@ textarea{width:100%;font:13px/1.3 ui-monospace,Menlo,monospace;color:var(--tx);b
 <div class="row" style="margin-top:8px"><button class="pri" id="cfgImp">Importar</button><button id="cfgNo" style="display:none">Cancelar</button></div>
 <div class="mu" id="cfgMsg2"></div>
 </section>
-<p class="mu" style="text-align:center">Mi cuadrante · versión 1.02</p>
+<p class="mu" style="text-align:center">Mi cuadrante · versión 1.03</p>
+</div>
+<div id="tab-fact" class="tab">
+<h1>🧾 Facturación</h1>
+<div class="row"><button id="py2">‹</button><b id="yl2"></b><button id="ny2">›</button></div>
+<section>
+<h2>Días por turno</h2>
+<div id="bcount"></div>
+</section>
+<section>
+<h2>Horas nocturnas · del 16 al 15</h2>
+<div id="bhours"></div>
+<p class="mu" style="margin-bottom:0">Cada periodo va del día 16 de un mes al 15 del siguiente. Las horas de cada turno se ajustan en Definir Turno (H. nocturnas): por defecto mañana 0, tarde 1 y noche 7.</p>
+</section>
+<p class="mu" style="text-align:center">Mi cuadrante · versión 1.03</p>
 </div>
 </main>
-<nav id="tabs"><button data-t="mi" class="on"><span>🗓️</span>Mi Turno</button><button data-t="def"><span>⚙️</span>Definir Turno</button><button data-t="copia"><span>💾</span>Copia</button></nav>
+<nav id="tabs"><button data-t="mi" class="on"><span>🗓️</span>Mi Turno</button><button data-t="def"><span>⚙️</span>Definir Turno</button><button data-t="copia"><span>💾</span>Exportación</button><button data-t="fact"><span>🧾</span>Facturación</button></nav>
 
 <div id="sheet"></div>
 
 <script>
 const KEY="cuadrante-v1";
 const DEF={shifts:[
-{id:"m",name:"Mañana",color:"#2f80ed",emoji:"🔵",s:"06:00",e:"14:00"},
-{id:"t",name:"Tarde",color:"#f2994a",emoji:"🟠",s:"14:00",e:"22:00"},
-{id:"n",name:"Noche",color:"#7c4dff",emoji:"🟣",s:"22:00",e:"06:00"},
-{id:"d",name:"Descanso",color:"#27ae60",emoji:"🟢",s:"",e:""},
-{id:"v",name:"Vacaciones",color:"#e91e8c",emoji:"🌴",s:"",e:""}],
+{id:"m",name:"Mañana",color:"#2f80ed",emoji:"🔵",s:"07:00",e:"15:00",nh:0},
+{id:"t",name:"Tarde",color:"#f2994a",emoji:"🟠",s:"15:00",e:"23:00",nh:1},
+{id:"n",name:"Noche",color:"#7c4dff",emoji:"🟣",s:"23:00",e:"07:00",nh:7},
+{id:"d",name:"Descanso",color:"#27ae60",emoji:"🟢",s:"",e:"",nh:0},
+{id:"v",name:"Vacaciones",color:"#e91e8c",emoji:"🌴",s:"",e:"",nh:0}],
 rot:["m","m","t","t","n","n","d","d"],start:"",exc:{},year:new Date().getFullYear()};
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
 if(!S||!S.shifts)S=JSON.parse(JSON.stringify(DEF));
 if(!S.start)S.start=S.year+"-01-01";
+const OLDH={m:["06:00","14:00"],t:["14:00","22:00"],n:["22:00","06:00"]},NEWH={m:["07:00","15:00"],t:["15:00","23:00"],n:["23:00","07:00"]},NH={m:0,t:1,n:7};
+S.shifts.forEach(s=>{
+  if(OLDH[s.id]&&s.s===OLDH[s.id][0]&&s.e===OLDH[s.id][1]){s.s=NEWH[s.id][0];s.e=NEWH[s.id][1]}
+  if(typeof s.nh!=="number")s.nh=NH[s.id]||0;
+});
+try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 const _n=new Date(),TODAY=_n.getFullYear()+"-"+String(_n.getMonth()+1).padStart(2,"0")+"-"+String(_n.getDate()).padStart(2,"0");
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -164,16 +199,15 @@ function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 
 function renderShifts(){
   $("shifts").innerHTML=S.shifts.map(s=>`<div class="shift" data-id="${s.id}">
-  <input type="color" value="${s.color}" data-f="color">
-  <div style="display:flex;gap:4px"><input value="${esc(s.emoji)}" data-f="emoji" style="width:46px;text-align:center"><input value="${esc(s.name)}" data-f="name" style="min-width:0;flex:1"></div>
-  <input type="time" value="${s.s}" data-f="s"><input type="time" value="${s.e}" data-f="e">
-  <button data-del="${s.id}" title="Eliminar">✕</button></div>`).join("")+`<button id="addS">+ Añadir turno</button>`;
+  <div class="sh1"><input type="color" value="${s.color}" data-f="color"><input class="em" value="${esc(s.emoji)}" data-f="emoji"><input class="nm" value="${esc(s.name)}" data-f="name"><button data-del="${s.id}" title="Eliminar">✕</button></div>
+  <div class="sh2"><label>Inicio<input type="time" value="${s.s}" data-f="s"></label><label>Fin<input type="time" value="${s.e}" data-f="e"></label><label>H. nocturnas<input type="number" min="0" max="24" step="0.5" inputmode="decimal" value="${s.nh||0}" data-f="nh"></label></div></div>`).join("")+`<button id="addS">+ Añadir turno</button>`;
   $("shifts").querySelectorAll("input").forEach(i=>i.onchange=()=>{
-    const s=byId(i.closest(".shift").dataset.id);s[i.dataset.f]=i.value;save();renderAll(true)});
+    const s=byId(i.closest(".shift").dataset.id);
+    s[i.dataset.f]=i.dataset.f==="nh"?Math.max(0,Math.min(24,parseFloat(i.value)||0)):i.value;save();renderAll(true)});
   $("shifts").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.del;S.shifts=S.shifts.filter(x=>x.id!==id);S.rot=S.rot.filter(x=>x!==id);
     for(const k in S.exc)if(S.exc[k]===id)delete S.exc[k];save();renderAll()});
-  $("addS").onclick=()=>{S.shifts.push({id:"s"+Date.now(),name:"Nuevo",color:"#00a3a3",emoji:"🔷",s:"08:00",e:"16:00"});save();renderAll()};
+  $("addS").onclick=()=>{S.shifts.push({id:"s"+Date.now(),name:"Nuevo",color:"#00a3a3",emoji:"🔷",s:"08:00",e:"16:00",nh:0});save();renderAll()};
 }
 function renderRot(){
   $("palette").innerHTML=S.shifts.map(s=>chip(s,`data-add="${s.id}"`)).join("");
@@ -200,6 +234,30 @@ function renderYear(){
   }
   $("months").innerHTML=h;
   $("months").querySelectorAll(".d").forEach(e=>e.onclick=()=>openSheet(e.dataset.d));
+  renderBill();
+}
+function renderBill(){
+  $("yl2").textContent=S.year;
+  const cnt={};S.shifts.forEach(s=>cnt[s.id]=0);
+  for(let m=0;m<12;m++){const dim=new Date(S.year,m+1,0).getDate();
+    for(let d=1;d<=dim;d++){const s=shiftFor(S.year,m,d);if(s)cnt[s.id]++}}
+  $("bcount").innerHTML=S.shifts.map(s=>`<div class="br"><span class="chip" style="background:${s.color}">${esc(s.emoji)} ${esc(s.name)}</span><b class="bh">${cnt[s.id]} días</b></div>`).join("");
+  const mon=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const lbl=(d,y)=>d.getDate()+" "+mon[d.getMonth()]+(y?" "+d.getFullYear():"");
+  const isoD=d=>iso(d.getFullYear(),d.getMonth(),d.getDate());
+  let out="";
+  for(let m=-1;m<12;m++){
+    const a=new Date(S.year,m,16),b=new Date(S.year,m+1,16),e=new Date(S.year,m+1,15);
+    let hrs=0;const det={};
+    for(let x=new Date(a);x<b;x.setDate(x.getDate()+1)){
+      const s=shiftFor(x.getFullYear(),x.getMonth(),x.getDate());
+      if(s&&s.nh>0){hrs+=s.nh;det[s.id]=(det[s.id]||0)+1}}
+    const y=(m===-1||m===11);
+    const cur=TODAY>=isoD(a)&&TODAY<isoD(b);
+    const dt=S.shifts.filter(s=>det[s.id]).map(s=>det[s.id]+" × "+esc(s.name)).join(" · ")||"Sin turnos nocturnos";
+    out+=`<div class="br${cur?" cur":""}"><div class="bp"><b>${lbl(a,y)} – ${lbl(e,y)}</b><small>${dt}</small></div><div class="bh">${hrs.toLocaleString("es-ES")} h</div></div>`;
+  }
+  $("bhours").innerHTML=out;
 }
 function openSheet(k){
   const sh=$("sheet");
@@ -223,8 +281,8 @@ function renderAll(soft){
 }
 $("start").onchange=e=>{if(e.target.value){S.start=e.target.value;save();renderYear()}};
 $("clear").onclick=()=>{S.rot=[];save();renderAll(true)};
-$("py").onclick=()=>{S.year--;save();renderYear()};
-$("ny").onclick=()=>{S.year++;save();renderYear()};
+const chY=d=>{S.year+=d;save();renderYear()};
+$("py").onclick=()=>chY(-1);$("ny").onclick=()=>chY(1);$("py2").onclick=()=>chY(-1);$("ny2").onclick=()=>chY(1);
 $("ra").onclick=()=>{
   const a=$("r1").value,b=$("r2").value;if(!a||!b||b<a){$("msg").textContent="Revisa las fechas del rango.";return}
   let d=new Date(a+"T00:00:00");const end=new Date(b+"T00:00:00");
@@ -289,7 +347,7 @@ function parseCfg(t){
   const okc=/^#[0-9a-fA-F]{6}$/,okt=/^(\d\d:\d\d)?$/,oki=/^[\w-]{1,40}$/,okd=/^\d{4}-\d\d-\d\d$/;
   const shifts=o.shifts.slice(0,30).map(s=>{
     if(!s||!oki.test(s.id)||!okc.test(s.color)||!okt.test(s.s||"")||!okt.test(s.e||""))throw "Hay un turno con datos incorrectos.";
-    return {id:s.id,name:String(s.name||"").slice(0,40),emoji:String(s.emoji||"").slice(0,8),color:s.color,s:s.s||"",e:s.e||""}});
+    return {id:s.id,name:String(s.name||"").slice(0,40),emoji:String(s.emoji||"").slice(0,8),color:s.color,s:s.s||"",e:s.e||"",nh:s.nh===undefined?(NH[s.id]||0):Math.min(24,Math.max(0,Number(s.nh)||0))}});
   const ids=new Set(shifts.map(s=>s.id));
   if(!shifts.length||ids.size!==shifts.length)throw "Los turnos del archivo no son correctos.";
   const rot=(Array.isArray(o.rot)?o.rot:[]).filter(i=>ids.has(i)).slice(0,400);
