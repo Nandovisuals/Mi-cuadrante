@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Mi cuadrante</title>
+<title>Mi cuadrante 1.02</title>
 <meta name="claude:search" content="Aplicación de cuadrante de turnos de trabajo. Defines turnos de mañana, tarde, noche, descanso y vacaciones con colores, una rotación repetible, y la extiende a todo el año. Permite cambios puntuales y exporta un archivo .ics para importarlo al Calendario del iPhone. Parecido a una agenda de turnos o rota.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -47,18 +47,36 @@ button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:60
 #sheet.on{display:block}
 #msg{min-height:20px;font-size:14px;margin-top:8px}
 ol{padding-left:20px;margin:6px 0}
+main{padding-bottom:100px}
+.tab{display:none}.tab.on{display:block}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:10}
+#tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mu);padding:4px 0}
+#tabs button span{font-size:22px;line-height:1}
+#tabs button.on{color:var(--ac);font-weight:700}
+.d.t{outline:2px solid var(--tx);outline-offset:1px}
+#sheet{z-index:30}
+textarea{width:100%;font:13px/1.3 ui-monospace,Menlo,monospace;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px}
+#cfgFile{max-width:100%}
 </style>
 </head>
 <body>
 <main>
-<h1>🗓️ Mi cuadrante</h1>
-
+<div id="tab-mi" class="tab on">
+<h1>🗓️ Mi turno</h1>
+<section>
+<div class="row"><button id="py">‹</button><b id="yl"></b><button id="ny">›</button></div>
+<div class="leg" id="leg"></div>
+<div class="mu" style="margin-bottom:8px">Toca un día para cambiarlo (un punto blanco marca los cambios manuales).</div>
+<div class="months" id="months"></div>
+</section>
+</div>
+<div id="tab-def" class="tab">
+<h1>⚙️ Definir turno</h1>
 <section>
 <h2>1 · Turnos</h2>
 <div id="shifts"></div>
 <div class="mu">Cada turno lleva un emoji de color: aparecerá en el título del evento y así lo verás de colores en el Calendario del iPhone. Si no pones horas, será un evento de día completo.</div>
 </section>
-
 <section>
 <h2>2 · Rotación</h2>
 <div class="mu">Toca un turno para añadirlo al ciclo. Toca un elemento del ciclo para quitarlo.</div>
@@ -68,23 +86,13 @@ ol{padding-left:20px;margin:6px 0}
 <button id="clear">Vaciar ciclo</button></div>
 <div class="mu" id="cyc"></div>
 </section>
-
 <section>
-<h2>3 · Año</h2>
-<div class="row"><button id="py">‹</button><b id="yl"></b><button id="ny">›</button></div>
-<div class="leg" id="leg"></div>
-<div class="mu" style="margin-bottom:8px">Toca un día para cambiarlo (un punto blanco marca los cambios manuales).</div>
-<div class="months" id="months"></div>
-</section>
-
-<section>
-<h2>Vacaciones o cambio en varios días</h2>
+<h2>3 · Vacaciones o cambio en varios días</h2>
 <div class="row">
 <input type="date" id="r1"> <input type="date" id="r2"> <select id="rs"></select>
 <button id="ra">Aplicar</button>
 </div>
 </section>
-
 <section>
 <h2>4 · Exportar al iPhone</h2>
 <div class="row"><label>Qué exportar <select id="ef"></select></label></div>
@@ -98,7 +106,28 @@ ol{padding-left:20px;margin:6px 0}
 </ol>
 <div class="mu">Para que cada turno tenga su propio color del calendario, exporta un tipo cada vez e impórtalo en un calendario distinto.</div>
 </section>
+<p class="mu" style="text-align:center">Mi cuadrante · versión 1.02</p>
+</div>
+<div id="tab-copia" class="tab">
+<h1>💾 Copia</h1>
+<section>
+<h2>Exportar configuración</h2>
+<p class="mu" style="margin-top:0">Guarda turnos, colores, rotación, fecha de inicio y cambios manuales (vacaciones incluidas) en un archivo.</p>
+<div class="row"><button class="pri" id="cfgExp">Guardar archivo</button><button id="cfgCopy">Copiar texto</button></div>
+<div class="mu" id="cfgMsg1"></div>
+</section>
+<section>
+<h2>Importar configuración</h2>
+<p class="mu" style="margin-top:0">Elige un archivo guardado antes o pega el texto copiado. Se reemplazará la configuración actual.</p>
+<div class="row"><input type="file" id="cfgFile" accept=".json,.txt,application/json,text/plain"></div>
+<textarea id="cfgTxt" rows="5" placeholder="…o pega aquí el texto de la configuración"></textarea>
+<div class="row" style="margin-top:8px"><button class="pri" id="cfgImp">Importar</button><button id="cfgNo" style="display:none">Cancelar</button></div>
+<div class="mu" id="cfgMsg2"></div>
+</section>
+<p class="mu" style="text-align:center">Mi cuadrante · versión 1.02</p>
+</div>
 </main>
+<nav id="tabs"><button data-t="mi" class="on"><span>🗓️</span>Mi Turno</button><button data-t="def"><span>⚙️</span>Definir Turno</button><button data-t="copia"><span>💾</span>Copia</button></nav>
 
 <div id="sheet"></div>
 
@@ -115,6 +144,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
 if(!S||!S.shifts)S=JSON.parse(JSON.stringify(DEF));
 if(!S.start)S.start=S.year+"-01-01";
+const _n=new Date(),TODAY=_n.getFullYear()+"-"+String(_n.getMonth()+1).padStart(2,"0")+"-"+String(_n.getDate()).padStart(2,"0");
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const p2=n=>String(n).padStart(2,"0");
@@ -129,7 +159,7 @@ function shiftFor(y,m,d){
   const n=days([y,m,d],[sy,sm-1,sd]);
   return byId(S.rot[((n%S.rot.length)+S.rot.length)%S.rot.length]);
 }
-function chip(s,extra=""){return `<button class="chip" style="background:${s.color}" ${extra}>${s.emoji} ${s.name}</button>`}
+function chip(s,extra=""){return `<button class="chip" style="background:${s.color}" ${extra}>${esc(s.emoji)} ${esc(s.name)}</button>`}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 function renderShifts(){
@@ -164,7 +194,7 @@ function renderYear(){
     for(let i=0;i<first;i++)h+="<span></span>";
     for(let d=1;d<=dim;d++){
       const s=shiftFor(S.year,m,d),x=S.exc[iso(S.year,m,d)]!==undefined;
-      h+=`<div class="d${x?" x":""}" data-d="${iso(S.year,m,d)}" style="background:${s?s.color:"var(--bd)"}${s?"":";color:var(--mu)"}">${d}</div>`;
+      h+=`<div class="d${x?" x":""}${iso(S.year,m,d)===TODAY?" t":""}" data-d="${iso(S.year,m,d)}" style="background:${s?s.color:"var(--bd)"}${s?"":";color:var(--mu)"}">${d}</div>`;
     }
     h+="</div></div>";
   }
@@ -239,6 +269,51 @@ $("exp").onclick=async()=>{
   document.body.appendChild(a);a.click();a.remove();
   $("msg").textContent="Archivo generado: "+r.count+" eventos. Ábrelo desde Descargas.";
 };
+function cfgText(){return JSON.stringify({app:"cuadrante",v:1,shifts:S.shifts,rot:S.rot,start:S.start,exc:S.exc,year:S.year},null,1)}
+$("cfgExp").onclick=async()=>{
+  const t=cfgText(),name="cuadrante-config.json",blob=new Blob([t],{type:"application/json"});
+  try{const f=new File([blob],name,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});$("cfgMsg1").textContent="Archivo compartido.";return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  $("cfgMsg1").textContent="Archivo generado: "+name;
+};
+$("cfgCopy").onclick=async()=>{
+  const t=cfgText();
+  try{await navigator.clipboard.writeText(t);$("cfgMsg1").textContent="Texto copiado. Pégalo en Importar en el otro dispositivo."}
+  catch(e){$("cfgTxt").value=t;$("cfgTxt").select();$("cfgMsg1").textContent="No se pudo copiar solo: el texto está en el cuadro de Importar, cópialo desde ahí."}
+};
+function parseCfg(t){
+  let o;try{o=JSON.parse(t)}catch(e){throw "El texto no es una configuración válida."}
+  if(!o||o.app!=="cuadrante"||!Array.isArray(o.shifts))throw "No parece una configuración de Mi cuadrante.";
+  const okc=/^#[0-9a-fA-F]{6}$/,okt=/^(\d\d:\d\d)?$/,oki=/^[\w-]{1,40}$/,okd=/^\d{4}-\d\d-\d\d$/;
+  const shifts=o.shifts.slice(0,30).map(s=>{
+    if(!s||!oki.test(s.id)||!okc.test(s.color)||!okt.test(s.s||"")||!okt.test(s.e||""))throw "Hay un turno con datos incorrectos.";
+    return {id:s.id,name:String(s.name||"").slice(0,40),emoji:String(s.emoji||"").slice(0,8),color:s.color,s:s.s||"",e:s.e||""}});
+  const ids=new Set(shifts.map(s=>s.id));
+  if(!shifts.length||ids.size!==shifts.length)throw "Los turnos del archivo no son correctos.";
+  const rot=(Array.isArray(o.rot)?o.rot:[]).filter(i=>ids.has(i)).slice(0,400);
+  const exc={};if(o.exc&&typeof o.exc==="object")for(const k in o.exc)if(okd.test(k)&&(o.exc[k]===""||ids.has(o.exc[k])))exc[k]=o.exc[k];
+  const start=okd.test(o.start)?o.start:TODAY;
+  const year=Number.isInteger(o.year)&&o.year>1999&&o.year<2100?o.year:new Date().getFullYear();
+  return {shifts,rot,start,exc,year};
+}
+let pend=null;
+function cfgReset(){pend=null;$("cfgImp").textContent="Importar";$("cfgNo").style.display="none"}
+$("cfgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{$("cfgTxt").value=String(r.result);cfgReset();$("cfgMsg2").textContent="Archivo cargado. Pulsa Importar."};r.readAsText(f)};
+$("cfgNo").onclick=()=>{cfgReset();$("cfgMsg2").textContent="Importación cancelada."};
+$("cfgImp").onclick=()=>{
+  if(pend){S=pend;save();cfgReset();renderAll();$("cfgMsg2").textContent="Configuración importada. Ya puedes verla en Mi Turno.";return}
+  try{const n=parseCfg($("cfgTxt").value.trim());pend=n;
+    $("cfgMsg2").textContent="Contiene "+n.shifts.length+" turnos, un ciclo de "+n.rot.length+" días y "+Object.keys(n.exc).length+" cambios manuales. Pulsa Confirmar para reemplazar la configuración actual.";
+    $("cfgImp").textContent="Confirmar y reemplazar";$("cfgNo").style.display="";
+  }catch(err){cfgReset();$("cfgMsg2").textContent=String(err)}
+};
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.id==="tab-"+b.dataset.t));
+  $("sheet").classList.remove("on");window.scrollTo(0,0)});
 renderAll();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
